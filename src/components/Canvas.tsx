@@ -210,21 +210,17 @@ export function Canvas({ touchUi }: { touchUi: boolean }) {
   const rooms = useMemo(() => activeRooms(project), [project]);
   const grid = project.settings.gridSize;
 
-  // サイズ監視
-  useLayoutEffect(() => {
-    const el = svgRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => {
-      const r = el.getBoundingClientRect();
-      setView({ width: r.width, height: r.height });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [setView]);
-
-  // 全体表示
+  // 全体表示。表示領域の大きさが分かる前に頼まれた場合は保留し、測れた時点で行う
+  const fitPending = useRef(true);
+  /** 直前の全体表示の結果（その後、利用者が表示を動かしていないかの判定用） */
+  const lastFit = useRef<{ zoom: number; panX: number; panY: number } | null>(null);
   const fit = useCallback(() => {
     const { width: vw, height: vh } = useView.getState();
+    if (vw <= 0 || vh <= 0) {
+      fitPending.current = true;
+      return;
+    }
+    fitPending.current = false;
     const prj = useStore.getState().project;
     // 編集中の階が空なら、他の階（下の階）の範囲を表示
     const b = boundsOf(activeRooms(prj)) ?? boundsOf(prj.rooms);
@@ -233,18 +229,36 @@ export function Canvas({ touchUi }: { touchUi: boolean }) {
       ? { x: b.x - margin, y: b.y - margin, w: b.w + margin * 2, h: b.h + margin * 2 }
       : { x: -4000, y: -3000, w: 12000, h: 9000 };
     const z = clampZoom(Math.min(vw / box.w, vh / box.h));
-    setView({ zoom: z, panX: vw / 2 - (box.x + box.w / 2) * z, panY: vh / 2 - (box.y + box.h / 2) * z });
+    const next = { zoom: z, panX: vw / 2 - (box.x + box.w / 2) * z, panY: vh / 2 - (box.y + box.h / 2) * z };
+    lastFit.current = next;
+    setView(next);
   }, [setView]);
   useEffect(() => {
     fit();
   }, [fitSeq, fit]);
-  const sizedOnce = useRef(false);
-  useEffect(() => {
-    if (!sizedOnce.current && width > 0 && height > 0) {
-      sizedOnce.current = true;
-      fit();
-    }
-  }, [width, height, fit]);
+
+  // サイズ監視。全体表示のあと表示を動かしていなければ、幅が変わったとき（画面の回転・
+  // サイドバーの開閉など）に全体表示をやり直す。それ以外は、見ている中心を保つ
+  useLayoutEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      const v = useView.getState();
+      if (r.width === v.width && r.height === v.height) return;
+      const untouched =
+        !!lastFit.current && lastFit.current.zoom === v.zoom && lastFit.current.panX === v.panX && lastFit.current.panY === v.panY;
+      const keepCenter = v.width > 0 && v.height > 0 ? { panX: v.panX + (r.width - v.width) / 2, panY: v.panY + (r.height - v.height) / 2 } : {};
+      setView({ width: r.width, height: r.height, ...keepCenter });
+      // 高さだけの変化（選択時の操作バー・アドレスバーなど）では表示を動かさない
+      const widthChanged = r.width !== v.width;
+      if (r.width > 0 && r.height > 0 && (fitPending.current || (untouched && widthChanged))) fit();
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [setView, fit]);
 
   // 拡大・縮小・移動で、間取りが画面の外に完全に出てしまわないようにする（端が 48px は見える位置まで戻す）
   useEffect(() => {

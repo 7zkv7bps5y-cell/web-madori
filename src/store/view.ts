@@ -39,8 +39,9 @@ export const useView = create<ViewState>((set, get) => ({
   zoom: 0.1,
   panX: 0,
   panY: 0,
-  width: 800,
-  height: 600,
+  // 実際の大きさは Canvas が測ってから入れる（0 = まだ分からない。この間は全体表示を保留する）
+  width: 0,
+  height: 0,
   fitSeq: 0,
   showDims: false,
   showFlow: true,
