@@ -105,7 +105,18 @@ function DrawPad({ shape, points, onChange }: { shape: 'polygon' | 'freehand'; p
  * オリジナルパーツの作成・編集画面。
  * 名前・分類・形・実寸・色・模様・文字を決め、マイパーツに保存して何度でも置ける（保存せずにこの間取りだけに置くこともできる）。
  */
-export function PartMakerDialog({ edit, onClose, onPlaced }: { edit: LibraryPart | null; onClose: () => void; onPlaced?: () => void }) {
+export function PartMakerDialog({
+  edit,
+  onClose,
+  onPlaced,
+  placeAt,
+}: {
+  edit: LibraryPart | null;
+  onClose: () => void;
+  onPlaced?: () => void;
+  /** 置く位置（中心）を大きさから決める。省略すると画面の中央 */
+  placeAt?: (w: number, h: number) => { x: number; y: number } | undefined;
+}) {
   const notify = useStore((s) => s.notify);
   const [design, setDesign] = useState<CustomPartDesign>(() => (edit ? structuredClone(edit.design) : { ...defaultDesign('rect'), name: '' }));
   const [wCm, setWCm] = useState(() => String(Math.round((edit?.w ?? 1820) / 10)));
@@ -161,7 +172,7 @@ export function PartMakerDialog({ edit, onClose, onPlaced }: { edit: LibraryPart
   };
 
   const placeNow = (libraryId: string | null) => {
-    addCustomPartNearCenter(finalDesign, { w, h }, libraryId);
+    addCustomPartNearCenter(finalDesign, { w, h }, libraryId, placeAt?.(w, h));
     onPlaced?.();
   };
 

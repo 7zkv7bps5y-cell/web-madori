@@ -6,7 +6,7 @@ import { PartMakerDialog } from './PartMaker';
 
 export { LIBRARY_EVENT, notifyLibraryChanged };
 
-function ShapeIcon({ shape, points, fill = '#d9e8d2' }: { shape: CustomShape; points?: [number, number][]; fill?: string }) {
+export function ShapeIcon({ shape, points, fill = '#d9e8d2' }: { shape: CustomShape; points?: [number, number][]; fill?: string }) {
   const d = outlinePath({ shape, w: 18, h: shape === 'rect' ? 12 : shape === 'ellipse' ? 13 : 18, points });
   return (
     <svg viewBox="-12 -12 24 24" width={20} height={20} aria-hidden>

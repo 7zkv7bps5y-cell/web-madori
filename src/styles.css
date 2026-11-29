@@ -497,3 +497,14 @@ button.link { border: 0; background: none; padding: 0; min-height: 0; text-align
   .maker-side .maker-preview { width: 110px; flex: none; }
 }
 .modal-body > .modal-actions.wrap:last-child { flex-wrap: wrap; }
+
+/* ==== 「パーツ」を目立たせる（緑）==== */
+.bottombar button.parts-btn, .bottombar button.parts-btn small { color: var(--accent); font-weight: 700; }
+.bottombar button.parts-btn { background: var(--accent-weak); }
+.custom-section > h3 { color: var(--accent); }
+.add-part-btn {
+  width: 100%; min-height: var(--tap); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 1px solid var(--accent); background: var(--accent); color: #fff; font-weight: 700; border-radius: var(--radius); margin: 0 0 8px; padding: 6px 10px;
+}
+.add-part-btn small { font-weight: 400; font-size: 11px; opacity: 0.9; }
+.add-part-list { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; }

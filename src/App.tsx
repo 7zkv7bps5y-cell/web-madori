@@ -613,7 +613,7 @@ export default function App() {
           {sheet === 'none' && <MobileSelectionBar onDetail={() => setSheet('props')} />}
           <nav className="bottombar" aria-label="ツールバー">
             {!viewer && (
-              <button type="button" className={sheet === 'parts' ? 'active' : ''} onClick={() => setSheet(sheet === 'parts' ? 'none' : 'parts')}>
+              <button type="button" className={`parts-btn ${sheet === 'parts' ? 'active' : ''}`} onClick={() => setSheet(sheet === 'parts' ? 'none' : 'parts')}>
                 ＋<small>パーツ</small>
               </button>
             )}

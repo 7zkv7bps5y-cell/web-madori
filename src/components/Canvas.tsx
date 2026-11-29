@@ -153,12 +153,18 @@ export function finishDraftShape(shape: 'polygon' | 'freehand', simplifyToleranc
 }
 
 /** 画面中央にカスタムパーツを置く（四角形・円・楕円・ライブラリのパーツ） */
-export function addCustomPartNearCenter(design: CustomPartDesign, size: { w: number; h: number }, libraryId: string | null = null) {
+export function addCustomPartNearCenter(
+  design: CustomPartDesign,
+  size: { w: number; h: number },
+  libraryId: string | null = null,
+  /** 置く位置（中心）。省略すると画面の中央 */
+  at?: { x: number; y: number },
+) {
   const { zoom, panX, panY, width, height } = useView.getState();
   const st = useStore.getState();
   const grid = st.project.settings.furnitureGrid;
-  const x = Math.round((width / 2 - panX) / zoom / grid) * grid;
-  const y = Math.round((height / 2 - panY) / zoom / grid) * grid;
+  const x = at ? at.x : Math.round((width / 2 - panX) / zoom / grid) * grid;
+  const y = at ? at.y : Math.round((height / 2 - panY) / zoom / grid) * grid;
   st.addCustomPart(createCustomPart(design, { x, y, ...size }, st.project.settings.activeFloorId, libraryId));
 }
 
