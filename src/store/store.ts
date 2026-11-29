@@ -32,6 +32,7 @@ import {
 } from '../model/project';
 import type {
   CustomPart,
+  CustomPartDesign,
   EditorMode,
   Furniture,
   PartInfo,
@@ -49,7 +50,8 @@ export type Tool =
   | { kind: 'select' }
   | { kind: 'placeOpening'; type: OpeningType }
   /** カスタムパーツの多角形・自由描画 */
-  | { kind: 'drawShape'; shape: 'polygon' | 'freehand' };
+  /** 図面の上に実寸で多角形・手描きの形を描く。design は作成画面で決めた名前・色など（なければ標準） */
+  | { kind: 'drawShape'; shape: 'polygon' | 'freehand'; design?: CustomPartDesign; saveToLibrary?: boolean };
 
 /** 共有リンクで開いた間取り（閲覧のみ） */
 export interface ViewerState {

@@ -3,7 +3,7 @@
  * 部屋・家具とは別のデータ（Project.customParts）として持つ。
  */
 import { uid } from './project';
-import type { CustomPart, CustomPartDesign, CustomShape } from './types';
+import type { CustomCategory, CustomPart, CustomPartDesign, CustomShape } from './types';
 
 export const CUSTOM_SHAPE_LABEL: Record<CustomShape, string> = {
   rect: '四角形',
@@ -20,7 +20,17 @@ export const CUSTOM_PATTERN_LABEL = {
   dots: '水玉',
   grid: '方眼',
   wood: '板張り',
+  xmark: '×印（エレベーター・吹き抜けなど）',
 } as const;
+
+export const CUSTOM_CATEGORY_LABEL: Record<CustomCategory, string> = {
+  equipment: '設備',
+  exterior: '外構・庭',
+  structure: '構造',
+  furniture: '家具・収納',
+  shop: '店舗・業務用',
+  other: 'その他',
+};
 
 export const CUSTOM_COLORS = ['#e8d6bb', '#d9e8d2', '#cfe3ee', '#f3d9d9', '#e6e1f2', '#f4ecc9', '#d8d4cc', '#ffffff', '#9b958a'];
 
@@ -75,8 +85,46 @@ export function designOf(p: CustomPart): CustomPartDesign {
   };
   if (p.points) d.points = p.points.map(([x, y]) => [x, y]);
   if (p.text) d.text = p.text;
+  if (p.category) d.category = p.category;
   return d;
 }
+
+// ---------------------------------------------------------------------------
+// パーツ作成画面の「例」。用意されていないものを作るときの出発点で、名前・形・大きさ・色は自由に変えられる
+// ---------------------------------------------------------------------------
+export interface PartExample {
+  key: string;
+  design: CustomPartDesign;
+  w: number;
+  h: number;
+}
+
+const ex = (
+  key: string,
+  name: string,
+  category: CustomCategory,
+  shape: CustomShape,
+  w: number,
+  h: number,
+  look: Partial<CustomPartDesign> = {},
+): PartExample => ({ key, w, h, design: { ...defaultDesign(shape), name, category, ...look } });
+
+export const PART_EXAMPLES: PartExample[] = [
+  ex('elevator', 'エレベーター', 'equipment', 'rect', 1500, 1500, { fill: '#e6e1f2', pattern: 'xmark', text: 'EV' }),
+  ex('smoking', '喫煙所', 'equipment', 'rect', 2000, 1500, { fill: '#f3d9d9', pattern: 'dots', text: '🚬' }),
+  ex('flowerbed', '花壇', 'exterior', 'rect', 1800, 600, { fill: '#cfe8c4', pattern: 'dots', stroke: '#6b8f5a' }),
+  ex('tree', '植栽', 'exterior', 'circle', 1200, 1200, { fill: '#cfe8c4', stroke: '#6b8f5a', text: '🌳' }),
+  ex('deck', 'ウッドデッキ', 'exterior', 'rect', 3640, 1820, { fill: '#e8d6bb', pattern: 'wood' }),
+  ex('carport', 'カーポート', 'exterior', 'rect', 2700, 5000, { fill: '#eceae4', pattern: 'hatch', opacity: 0.6, text: '🚗' }),
+  ex('shed', '物置', 'exterior', 'rect', 1800, 900, { fill: '#d8d4cc', pattern: 'grid' }),
+  ex('bicycle', '自転車置き場', 'exterior', 'rect', 2000, 1800, { fill: '#eceae4', text: '🚲' }),
+  ex('terrace', 'テラス', 'exterior', 'rect', 3640, 1820, { fill: '#d8d4cc', pattern: 'grid' }),
+  ex('pillar', '柱', 'structure', 'rect', 300, 300, { fill: '#9b958a', opacity: 1, showName: false }),
+  ex('void', '吹き抜け', 'structure', 'rect', 2730, 2730, { fill: '#ffffff', pattern: 'xmark', opacity: 0.7 }),
+  ex('counter', 'カウンター', 'shop', 'rect', 2400, 600, { fill: '#e8d6bb' }),
+  ex('showcase', 'ショーケース', 'shop', 'rect', 1800, 700, { fill: '#cfe3ee' }),
+  ex('pond', '池', 'exterior', 'ellipse', 2400, 1500, { fill: '#cfe3ee', stroke: '#5b8aa6' }),
+];
 
 type Pt = { x: number; y: number };
 
@@ -188,6 +236,30 @@ export function addToLibrary(part: CustomPart, store: Store | null = defaultStor
   return item;
 }
 
+/** 形・見た目・大きさを指定してライブラリに保存（パーツ作成画面から） */
+export function saveDesignToLibrary(design: CustomPartDesign, w: number, h: number, store: Store | null = defaultStore()): LibraryPart | null {
+  const list = loadLibrary(store);
+  if (list.length >= MAX_LIBRARY) return null;
+  const now = new Date().toISOString();
+  const item: LibraryPart = { id: uid('lib'), version: 1, design: structuredClone(design), w, h, createdAt: now, updatedAt: now };
+  writeLibrary([item, ...list], store);
+  return item;
+}
+
+/** 保存したパーツを編集（置き済みのパーツは変わらない） */
+export function updateLibraryPart(id: string, design: CustomPartDesign, w: number, h: number, store: Store | null = defaultStore()): LibraryPart | null {
+  let updated: LibraryPart | null = null;
+  writeLibrary(
+    loadLibrary(store).map((l) => {
+      if (l.id !== id) return l;
+      updated = { ...l, design: structuredClone(design), w, h, updatedAt: new Date().toISOString() };
+      return updated;
+    }),
+    store,
+  );
+  return updated;
+}
+
 export function removeFromLibrary(id: string, store: Store | null = defaultStore()) {
   writeLibrary(
     loadLibrary(store).filter((l) => l.id !== id),
@@ -200,4 +272,10 @@ export function renameLibraryPart(id: string, name: string, store: Store | null 
     loadLibrary(store).map((l) => (l.id === id ? { ...l, design: { ...l.design, name }, updatedAt: new Date().toISOString() } : l)),
     store,
   );
+}
+
+/** ライブラリの変更を画面に反映するための通知 */
+export const LIBRARY_EVENT = 'web-madori:library-changed';
+export function notifyLibraryChanged() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(LIBRARY_EVENT));
 }

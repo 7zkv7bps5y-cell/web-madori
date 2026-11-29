@@ -54,15 +54,35 @@ export const CustomPartShape = memo(function CustomPartShape({ part, prefix = ''
   const maxW = part.w * (part.shape === 'rect' ? 0.9 : 0.7);
   const widest = Math.max(1, ...lines.map((l) => textWidth(l)));
   const fs = Math.min(220, maxW / widest, (part.h * 0.6) / Math.max(1, lines.length * 1.25));
+  const tiled = part.pattern !== 'none' && part.pattern !== 'xmark';
+  const hw = part.w / 2;
+  const hh = part.h / 2;
   return (
     <g transform={`translate(${part.x} ${part.y}) rotate(${part.rotation})`} opacity={part.opacity} pointerEvents="none">
-      {part.pattern !== 'none' && (
+      {tiled && (
         <defs>
           <PatternDef id={patId} part={part} />
         </defs>
       )}
+      {part.pattern === 'xmark' && (
+        <defs>
+          <clipPath id={patId}>
+            <path d={d} />
+          </clipPath>
+        </defs>
+      )}
       <path d={d} fill={part.fill} stroke="none" />
-      {part.pattern !== 'none' && <path d={d} fill={`url(#${patId})`} stroke="none" />}
+      {tiled && <path d={d} fill={`url(#${patId})`} stroke="none" />}
+      {/* ×印: 図面でエレベーター・吹き抜けなどを表す対角線（図形の形で切り抜く） */}
+      {part.pattern === 'xmark' && (
+        <path
+          d={`M ${-hw} ${-hh} L ${hw} ${hh} M ${hw} ${-hh} L ${-hw} ${hh}`}
+          stroke={part.stroke}
+          strokeWidth={Math.max(12, part.strokeWidth * 0.8)}
+          clipPath={`url(#${patId})`}
+          fill="none"
+        />
+      )}
       {part.strokeWidth > 0 && <path d={d} fill="none" stroke={part.stroke} strokeWidth={part.strokeWidth} strokeLinejoin="round" />}
       {fs >= 60 && lines.length > 0 && (
         <g transform={`rotate(${-part.rotation})`} fontFamily={FONT} textAnchor="middle" fill="#2d2a26">

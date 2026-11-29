@@ -25,7 +25,7 @@ import {
   snapFurnitureMove,
   type FurnitureHandle,
 } from '../model/furnitureGeom';
-import { createCustomPart, defaultDesign, shapeFromPoints, simplify } from '../model/customParts';
+import { createCustomPart, defaultDesign, notifyLibraryChanged, saveDesignToLibrary, shapeFromPoints, simplify } from '../model/customParts';
 import type { CustomPartDesign, Furniture, Project, Rect, RoomType, Side } from '../model/types';
 import { formatMm } from '../model/units';
 import { activeRooms, useStore } from '../store/store';
@@ -51,7 +51,8 @@ type Gesture =
     }
   /** 家具・カスタムパーツ（target）の移動・サイズ変更・回転。カスタムパーツは d を高さ(h)として扱う */
   | { kind: 'furniture'; target: BoxTarget; id: string; sx: number; sy: number; orig: Furniture; moved: boolean; began: boolean }
-  | { kind: 'fresize'; target: BoxTarget; id: string; handle: FurnitureHandle; orig: Furniture; began: boolean }
+  /** grab: ハンドルの中心からのずれ（ハンドルを本体の外に出して表示する場合に、つかんだ位置で跳ねないように） */
+  | { kind: 'fresize'; target: BoxTarget; id: string; handle: FurnitureHandle; orig: Furniture; began: boolean; grab: { x: number; y: number } }
   | { kind: 'frotate'; target: BoxTarget; id: string; began: boolean }
   /** カスタムパーツの多角形（タップで頂点を追加）・自由描画（なぞる） */
   | { kind: 'draw'; shape: 'polygon' | 'freehand'; sx: number; sy: number; moved: boolean; panX: number; panY: number; stroke: { x: number; y: number }[] }
@@ -142,8 +143,13 @@ export function finishDraftShape(shape: 'polygon' | 'freehand', simplifyToleranc
     st.notify(shape === 'polygon' ? '頂点を 3 つ以上置いてください（小さすぎる図形は作れません）。' : 'もう少し大きく描いてください。', 'error');
     return;
   }
+  const tool = st.tool.kind === 'drawShape' ? st.tool : null;
+  const design = { ...(tool?.design ?? defaultDesign(shape)), shape, points: s.points };
+  const lib = tool?.saveToLibrary ? saveDesignToLibrary(design, s.w, s.h) : null;
+  if (lib) notifyLibraryChanged();
   st.setTool({ kind: 'select' });
-  st.addCustomPart(createCustomPart({ ...defaultDesign(shape), points: s.points }, s, st.project.settings.activeFloorId));
+  st.addCustomPart(createCustomPart(design, s, st.project.settings.activeFloorId, lib?.id ?? null));
+  if (lib) st.notify(`「${design.name}」を作り、マイパーツにも保存しました。`);
 }
 
 /** 画面中央にカスタムパーツを置く（四角形・円・楕円・ライブラリのパーツ） */
@@ -388,7 +394,10 @@ export function Canvas({ touchUi }: { touchUi: boolean }) {
       }
       const fh = target.closest('[data-fhandle]');
       if (box && fh) {
-        gesture.current = { kind: 'fresize', target: bt, id: box.id, handle: fh.getAttribute('data-fhandle') as FurnitureHandle, orig: box, began: false };
+        const handle = fh.getAttribute('data-fhandle') as FurnitureHandle;
+        const hp = handleWorld(box, handle);
+        const pw = toWorld(e.clientX, e.clientY);
+        gesture.current = { kind: 'fresize', target: bt, id: box.id, handle, orig: box, began: false, grab: { x: pw.x - hp.x, y: pw.y - hp.y } };
         return;
       }
     }
@@ -608,7 +617,8 @@ export function Canvas({ touchUi }: { touchUi: boolean }) {
           st.beginDrag();
           g.began = true;
         }
-        const r = resizeFurniture(g.orig, g.handle, toWorld(e.clientX, e.clientY), 10);
+        const pw = toWorld(e.clientX, e.clientY);
+        const r = resizeFurniture(g.orig, g.handle, { x: pw.x - g.grab.x, y: pw.y - g.grab.y }, 10);
         st.dragUpdate((p) => applyBox(p, g.target, g.id, r));
         return;
       }
@@ -1108,7 +1118,34 @@ export function Canvas({ touchUi }: { touchUi: boolean }) {
                   ↻
                 </text>
               </g>}
-              {/* 画面上で小さい家具はハンドルが本体を隠すため省略（拡大するか詳細パネルで変更） */}
+              {/* 画面上で小さいときは、本体を隠さないよう右下の外側にハンドルを 1 つだけ出す（ドラッグでサイズ変更） */}
+              {!viewer && Math.min(f.w, f.d) * zoom < (touchUi ? 70 : 36) && (() => {
+                const c = handleWorld(f, 'se');
+                const d = px(touchUi ? 20 : 14);
+                const ux = (Math.cos(rad) - Math.sin(rad)) / Math.SQRT2;
+                const uy = (Math.sin(rad) + Math.cos(rad)) / Math.SQRT2;
+                const q = { x: c.x + ux * d, y: c.y + uy * d };
+                const hs = handleSize * (touchUi ? 1.1 : 0.9);
+                return (
+                  <g>
+                    <line x1={c.x} y1={c.y} x2={q.x} y2={q.y} stroke={ACCENT} strokeWidth={1.5} vectorEffect="non-scaling-stroke" pointerEvents="none" />
+                    <rect
+                      data-fhandle="se"
+                      aria-label="サイズ変更"
+                      x={q.x - hs / 2}
+                      y={q.y - hs / 2}
+                      width={hs}
+                      height={hs}
+                      rx={hs * 0.5}
+                      fill="#fff"
+                      stroke={ACCENT}
+                      strokeWidth={2}
+                      vectorEffect="non-scaling-stroke"
+                      style={{ cursor: 'nwse-resize' }}
+                    />
+                  </g>
+                );
+              })()}
               {!viewer && Math.min(f.w, f.d) * zoom >= (touchUi ? 70 : 36) && FURNITURE_HANDLES.map((h) => {
                 const p = handleWorld(f, h);
                 const hs = handleSize * 0.85;

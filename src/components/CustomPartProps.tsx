@@ -1,11 +1,10 @@
-import { addToLibrary, CUSTOM_COLORS, CUSTOM_PATTERN_LABEL, CUSTOM_SHAPE_LABEL } from '../model/customParts';
+import { addToLibrary, CUSTOM_COLORS, CUSTOM_PATTERN_LABEL, CUSTOM_SHAPE_LABEL, notifyLibraryChanged } from '../model/customParts';
 import { CUSTOM_PATTERNS, type CustomPart, type CustomPattern } from '../model/types';
 import { normalizeAngle, useStore } from '../store/store';
-import { notifyLibraryChanged } from './CustomPartPalette';
 import { NumberField, TextField, toUnit } from './fields';
 import { PartInfoSection } from './PartInfo';
 
-function ColorRow({ label, value, onChange }: { label: string; value: string; onChange: (c: string) => void }) {
+export function ColorRow({ label, value, onChange }: { label: string; value: string; onChange: (c: string) => void }) {
   return (
     <div className="field">
       <span className="field-label">{label}</span>
@@ -35,7 +34,9 @@ export function CustomPartProps({ part }: { part: CustomPart }) {
   return (
     <div className="props">
       <h2>{part.name}の設定</h2>
-      <p className="muted small">カスタムパーツ（{CUSTOM_SHAPE_LABEL[part.shape]}）。ドラッグで移動、○で大きさ、↻で回転できます。</p>
+      <p className="muted small">
+        オリジナルパーツ（{CUSTOM_SHAPE_LABEL[part.shape]}）。ドラッグで移動、○で大きさ、↻で回転できます。小さく表示されているときは右下の外側の○で大きさを変えられます。
+      </p>
       <TextField label="パーツ名" value={part.name} maxLength={60} onCommit={(v) => set({ name: v.trim() || CUSTOM_SHAPE_LABEL[part.shape] })} />
 
       <div className="props-group">

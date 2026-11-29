@@ -470,3 +470,30 @@ button.link { border: 0; background: none; padding: 0; min-height: 0; text-align
 .is-mobile .viewer-banner .lbl-short { display: inline; }
 .is-mobile .viewer-actions { flex-wrap: nowrap; }
 .is-mobile .viewer-actions .viewer-close { flex: 0 0 auto; }
+
+/* ==== オリジナルパーツ（作成画面・マイパーツ）==== */
+.custom-section .make-part-btn {
+  width: 100%; min-height: var(--tap); border: 1px dashed var(--accent); color: var(--accent); background: var(--accent-weak);
+  font-weight: 700; border-radius: var(--radius); margin: 2px 0 6px;
+}
+.custom-section .lib-head { margin: 8px 0 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.custom-section .lib-cat { display: block; font-size: 11px; color: var(--muted); margin: 6px 0 2px; }
+.library-edit { min-width: 34px; padding: 0; color: var(--accent); }
+.maker-examples h3 { margin: 0 0 6px; font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chip { border-radius: 999px; min-height: 32px; padding: 0 12px; font-size: 13px; }
+.maker { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 16px; align-items: start; }
+.maker-form { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.maker-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; }
+.maker-preview { width: 100%; aspect-ratio: 1; background: #faf8f4; border: 1px solid var(--border); border-radius: var(--radius); }
+.maker-preview.empty { display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 12px; }
+.center { text-align: center; }
+.draw-pad-wrap { display: flex; flex-direction: column; gap: 6px; }
+.draw-pad { width: 100%; max-width: 280px; aspect-ratio: 1; border: 1px solid var(--accent); border-radius: var(--radius); background: #fff; touch-action: none; cursor: crosshair; }
+.modal-actions.wrap { flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .maker { grid-template-columns: 1fr; }
+  .maker-side { position: static; order: -1; flex-direction: row; align-items: center; }
+  .maker-side .maker-preview { width: 110px; flex: none; }
+}
+.modal-body > .modal-actions.wrap:last-child { flex-wrap: wrap; }

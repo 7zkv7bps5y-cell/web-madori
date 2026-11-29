@@ -164,8 +164,11 @@ export interface PartImage {
 
 export const CUSTOM_SHAPES = ['rect', 'circle', 'ellipse', 'polygon', 'freehand'] as const;
 export type CustomShape = (typeof CUSTOM_SHAPES)[number];
-export const CUSTOM_PATTERNS = ['none', 'hatch', 'cross', 'dots', 'grid', 'wood'] as const;
+export const CUSTOM_PATTERNS = ['none', 'hatch', 'cross', 'dots', 'grid', 'wood', 'xmark'] as const;
 export type CustomPattern = (typeof CUSTOM_PATTERNS)[number];
+/** オリジナルパーツの分類（一覧の整理用） */
+export const CUSTOM_CATEGORIES = ['equipment', 'exterior', 'structure', 'furniture', 'shop', 'other'] as const;
+export type CustomCategory = (typeof CUSTOM_CATEGORIES)[number];
 
 /** カスタムパーツの形と見た目（パーツライブラリにも同じ形で保存する） */
 export interface CustomPartDesign {
@@ -187,6 +190,8 @@ export interface CustomPartDesign {
   text?: string;
   /** パーツ名を図形の中に表示するか */
   showName: boolean;
+  /** 分類（任意。古いデータにはない） */
+  category?: CustomCategory;
 }
 
 /**

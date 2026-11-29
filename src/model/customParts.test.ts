@@ -64,3 +64,41 @@ describe('カスタムパーツ', () => {
     expect(loadLibrary(null)).toEqual([]);
   });
 });
+
+describe('オリジナルパーツの作成', () => {
+  it('作成例はどれも保存・読み込みできる（分類・×印の模様を含む）', async () => {
+    const { PART_EXAMPLES } = await import('./customParts');
+    const { createProject, parseProject, serializeProject } = await import('./project');
+    const p = createProject();
+    for (const e of PART_EXAMPLES) p.customParts.push(createCustomPart(e.design, { x: 0, y: 0, w: e.w, h: e.h }, p.settings.activeFloorId));
+    const r = parseProject(serializeProject(p));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const ev = r.project.customParts.find((c) => c.name === 'エレベーター')!;
+    expect(ev).toMatchObject({ category: 'equipment', pattern: 'xmark', text: 'EV', w: 1500, h: 1500 });
+    expect(PART_EXAMPLES.map((e) => e.design.name)).toEqual(expect.arrayContaining(['エレベーター', '喫煙所', '花壇', 'カーポート', 'ウッドデッキ', '柱']));
+  });
+
+  it('分類のない古いパーツもそのまま読み込める', async () => {
+    const { createProject, parseProject, serializeProject } = await import('./project');
+    const p = createProject();
+    p.customParts.push(createCustomPart(defaultDesign('rect'), { x: 0, y: 0, w: 900, h: 900 }, p.settings.activeFloorId));
+    const r = parseProject(serializeProject(p));
+    expect(r.ok && r.project.customParts[0].category).toBeUndefined();
+  });
+
+  it('作成画面から保存・編集できる。編集しても置き済みのパーツは変わらない', async () => {
+    const { saveDesignToLibrary, updateLibraryPart } = await import('./customParts');
+    const store = memStore();
+    const design = { ...defaultDesign('rect'), name: '喫煙所', category: 'equipment' as const, text: '🚬' };
+    const item = saveDesignToLibrary(design, 2000, 1500, store)!;
+    expect(loadLibrary(store)[0]).toMatchObject({ w: 2000, h: 1500, design: { name: '喫煙所', category: 'equipment' } });
+    const placed = createCustomPart(item.design, { x: 0, y: 0, w: item.w, h: item.h }, 'f1', item.id);
+    updateLibraryPart(item.id, { ...design, name: '喫煙スペース', fill: '#ff0000' }, 2500, 1500, store);
+    expect(loadLibrary(store)[0]).toMatchObject({ w: 2500, design: { name: '喫煙スペース', fill: '#ff0000' } });
+    expect(placed).toMatchObject({ name: '喫煙所', w: 2000, libraryId: item.id });
+    // 作成画面の値を変えても、保存したデータは別物（コピー）
+    design.name = '変更';
+    expect(loadLibrary(store)[0].design.name).toBe('喫煙スペース');
+  });
+});

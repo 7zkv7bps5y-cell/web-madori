@@ -98,7 +98,7 @@ Playwright で確認するときは `chromium.launch({ env: { ...process.env, LA
 | データベース（プラン・有料権限・保存した間取り・RLS・保存上限のトリガー） | `supabase/migrations/20261122000000_cloud_storage.sql` |
 | データベース（共有リンク: 閲覧専用・停止・再発行） | `supabase/migrations/20261124000000_share_links.sql` |
 | 共有画面・閲覧モード | `src/components/SharingDialog.tsx`、`src/components/ViewerPanel.tsx`、`src/App.tsx`（`ViewerBanner`） |
-| カスタムパーツ・マイパーツ | `src/model/customParts.ts`、`src/components/CustomPart*.tsx`、`src/components/plan/CustomPartShape.tsx` |
+| オリジナルパーツ（作成画面・マイパーツ） | `src/model/customParts.ts`、`src/components/PartMaker.tsx`、`src/components/CustomPart*.tsx`、`src/components/plan/CustomPartShape.tsx` |
 | パーツ別の参考情報（画像・URL・メモ） | `src/components/PartInfo.tsx`、`src/utils/images.ts`、`src/model/project.ts`（検証） |
 | データベースのテスト（ローカル PostgreSQL） | `scripts/test-db.sh`、`supabase/tests/` |
 | クラウド保存の窓口（Supabase 版 / テスト専用の模擬版） | `src/cloud/` |
@@ -127,7 +127,7 @@ Playwright で確認するときは `chromium.launch({ env: { ...process.env, LA
   ローカル座標の上側（-y）が背面、下側（+y）が正面。間取り作成モードで部屋を動かすと、その部屋の中の家具も一緒に動く。
 - **間取り案**（A案・B案…）: 1 プロジェクトに最大 10 案。編集中の案の中身はプロジェクト直下（`rooms` など）にあり、
   他の案は `plans[].content` に保持する。保存ファイル（形式 v3）では全案が `plans[]` に正規化される。v1・v2 のファイルも読み込める。
-- **カスタムパーツ**は家具とも部屋とも別の配列（`customParts`）。中心座標・`w`・`h`・回転・形（rect / circle / ellipse / polygon / freehand）・
+- **カスタムパーツ（オリジナルパーツ）**は家具とも部屋とも別の配列（`customParts`）。利用者が「パーツを作る」で名前・分類（`category`、任意）・形・実寸・見た目を決めて作る。中心座標・`w`・`h`・回転・形（rect / circle / ellipse / polygon / freehand）・
   見た目（色・枠線・透明度・模様・文字）。多角形・自由描画の頂点は外接矩形に対して -0.5〜0.5 に正規化して保持するので、拡大縮小しても形が崩れない。
   マイパーツ（再利用ライブラリ）はブラウザの localStorage（`web-madori:custom-parts:v1`）に、1 件ずつ ID・形式バージョン付きで保存（将来のユーザー間共有に備える）。
   置いたパーツは間取りデータ側にコピーされるため、ライブラリがない端末・共有先でも同じ表示になる。

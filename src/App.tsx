@@ -117,7 +117,12 @@ function PlacementBanner() {
 }
 
 function EmptyState({ onTemplate }: { onTemplate: () => void }) {
-  const count = useStore((s) => s.project.rooms.filter((r) => r.floorId === s.project.settings.activeFloorId).length);
+  // 部屋がなくても、オリジナルパーツや家具を置いていれば案内は出さない（外構だけの図面など。パーツが案内の下に隠れないように）
+  const count = useStore((s) => {
+    const fid = s.project.settings.activeFloorId;
+    const on = (x: { floorId: string }) => x.floorId === fid;
+    return s.project.rooms.filter(on).length + s.project.customParts.filter(on).length + s.project.furniture.filter(on).length;
+  });
   const floorName = useStore((s) => s.project.floors.find((f) => f.id === s.project.settings.activeFloorId)?.name ?? '');
   const hasOtherFloors = useStore((s) => s.project.rooms.length > 0);
   const open = useStore((s) => s.openAddDialog);
