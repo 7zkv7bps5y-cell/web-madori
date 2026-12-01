@@ -14,6 +14,8 @@ import {
   type LibraryPart,
 } from '../model/customParts';
 import { CUSTOM_CATEGORIES, CUSTOM_PATTERNS, CUSTOM_SHAPES, type CustomCategory, type CustomPart, type CustomPartDesign, type CustomPattern, type CustomShape } from '../model/types';
+import { rewardedEnabled, rewardedGate } from '../site/rewarded';
+import { currentPlan, useAccount } from '../store/account';
 import { useStore } from '../store/store';
 import { useView } from '../store/view';
 import { addCustomPartNearCenter } from './Canvas';
@@ -125,6 +127,21 @@ export function PartMakerDialog({
     edit?.design.points ? edit.design.points.map(([x, y]) => ({ x: (x + 0.5) * PAD, y: (y + 0.5) * PAD })) : [],
   );
   const [save, setSave] = useState(true);
+  // 新しく作るときは動画広告を 1 回（有料プラン・広告未設定・広告を出せないときはなし）
+  const showAds = currentPlan(useAccount((s) => s.status)).showAds;
+  const needsAd = !edit && rewardedEnabled(showAds);
+  const [adBusy, setAdBusy] = useState(false);
+  const passAd = async (): Promise<boolean> => {
+    if (!needsAd) return true;
+    setAdBusy(true);
+    try {
+      const ok = await rewardedGate(showAds);
+      if (!ok) setError('動画広告を最後まで見ると作成できます（有料プランなら動画なしで作れます）。');
+      return ok;
+    } finally {
+      setAdBusy(false);
+    }
+  };
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<CustomPartDesign>) => {
     setError(null);
@@ -176,7 +193,7 @@ export function PartMakerDialog({
     onPlaced?.();
   };
 
-  const submit = (place: boolean) => {
+  const submit = async (place: boolean) => {
     const err = validate();
     if (err) return setError(err);
     if (edit) {
@@ -186,6 +203,7 @@ export function PartMakerDialog({
       notify(`マイパーツ「${finalDesign.name}」を更新しました。${place ? '' : '（置き済みのパーツは変わりません）'}`);
       return onClose();
     }
+    if (!(await passAd())) return;
     let libId: string | null = null;
     if (save) {
       const item = saveDesignToLibrary(finalDesign, w, h);
@@ -199,8 +217,9 @@ export function PartMakerDialog({
   };
 
   // 図面の上で実寸で描く（多角形・手描き）
-  const drawOnPlan = () => {
+  const drawOnPlan = async () => {
     if (!finalDesign.name) return setError('先にパーツの名前を入れてください。');
+    if (!(await passAd())) return;
     useView.getState().set({ draft: [] });
     useStore.getState().setTool({ kind: 'drawShape', shape: design.shape as 'polygon' | 'freehand', design: { ...finalDesign, points: undefined }, saveToLibrary: save });
     onPlaced?.();
@@ -308,6 +327,7 @@ export function PartMakerDialog({
           マイパーツに保存して、ほかの間取りでも使う（外すと、この間取りにだけ置きます）
         </label>
       )}
+      {needsAd && <p className="muted small maker-ad-note">新しく作るときは、短い動画広告のあとに作成されます（有料プランは動画なし）。作ったパーツはマイパーツから何度でも置けます。</p>}
       {error && (
         <p className="error small" role="alert">
           {error}
@@ -318,17 +338,17 @@ export function PartMakerDialog({
           キャンセル
         </button>
         {drawn && !edit && (
-          <button type="button" onClick={drawOnPlan} title="図面の上で、実際の大きさで形を描きます">
+          <button type="button" disabled={adBusy} onClick={() => void drawOnPlan()} title="図面の上で、実際の大きさで形を描きます">
             図面の上に実寸で描く
           </button>
         )}
         {edit && (
-          <button type="button" onClick={() => submit(false)}>
+          <button type="button" onClick={() => void submit(false)}>
             保存
           </button>
         )}
-        <button type="button" className="primary" onClick={() => submit(true)}>
-          {edit ? '保存して置く' : '作って置く'}
+        <button type="button" className="primary" disabled={adBusy} onClick={() => void submit(true)}>
+          {adBusy ? '動画広告を読み込み中…' : edit ? '保存して置く' : '作って置く'}
         </button>
       </div>
     </Modal>
