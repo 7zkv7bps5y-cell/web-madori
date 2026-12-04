@@ -94,6 +94,8 @@ export function designOf(p: CustomPart): CustomPartDesign {
 // ---------------------------------------------------------------------------
 export interface PartExample {
   key: string;
+  /** どの画面向けの例か（間取り作成: 構造・設備・外構 / 家具配置: 一覧にない家具・物） */
+  mode: 'plan' | 'furniture';
   design: CustomPartDesign;
   w: number;
   h: number;
@@ -107,9 +109,14 @@ const ex = (
   w: number,
   h: number,
   look: Partial<CustomPartDesign> = {},
-): PartExample => ({ key, w, h, design: { ...defaultDesign(shape), name, category, ...look } });
+  mode: PartExample['mode'] = 'plan',
+): PartExample => ({ key, mode, w, h, design: { ...defaultDesign(shape), name, category, ...look } });
+
+const fx = (key: string, name: string, category: CustomCategory, shape: CustomShape, w: number, h: number, look: Partial<CustomPartDesign> = {}) =>
+  ex(key, name, category, shape, w, h, look, 'furniture');
 
 export const PART_EXAMPLES: PartExample[] = [
+  // ---- 間取り作成向け（構造・設備・外構）----
   ex('elevator', 'エレベーター', 'equipment', 'rect', 1500, 1500, { fill: '#e6e1f2', pattern: 'xmark', text: 'EV' }),
   ex('smoking', '喫煙所', 'equipment', 'rect', 2000, 1500, { fill: '#f3d9d9', pattern: 'dots', text: '🚬' }),
   ex('flowerbed', '花壇', 'exterior', 'rect', 1800, 600, { fill: '#cfe8c4', pattern: 'dots', stroke: '#6b8f5a' }),
@@ -121,9 +128,23 @@ export const PART_EXAMPLES: PartExample[] = [
   ex('terrace', 'テラス', 'exterior', 'rect', 3640, 1820, { fill: '#d8d4cc', pattern: 'grid' }),
   ex('pillar', '柱', 'structure', 'rect', 300, 300, { fill: '#9b958a', opacity: 1, showName: false }),
   ex('void', '吹き抜け', 'structure', 'rect', 2730, 2730, { fill: '#ffffff', pattern: 'xmark', opacity: 0.7 }),
-  ex('counter', 'カウンター', 'shop', 'rect', 2400, 600, { fill: '#e8d6bb' }),
-  ex('showcase', 'ショーケース', 'shop', 'rect', 1800, 700, { fill: '#cfe3ee' }),
   ex('pond', '池', 'exterior', 'ellipse', 2400, 1500, { fill: '#cfe3ee', stroke: '#5b8aa6' }),
+  ex('counter', 'カウンター', 'shop', 'rect', 2400, 600, { fill: '#e8d6bb' }),
+  // ---- 家具配置向け（標準の一覧にない家具・物）----
+  fx('piano', 'アップライトピアノ', 'furniture', 'rect', 1550, 650, { fill: '#3d3a36', stroke: '#2d2a26', opacity: 0.9, text: '🎹' }),
+  fx('grand-piano', 'グランドピアノ', 'furniture', 'rect', 1500, 1900, { fill: '#3d3a36', stroke: '#2d2a26', opacity: 0.9, text: '🎹' }),
+  fx('plant', '観葉植物', 'furniture', 'circle', 500, 500, { fill: '#cfe8c4', stroke: '#6b8f5a', text: '🪴', showName: false }),
+  fx('pet-cage', 'ペットケージ', 'furniture', 'rect', 900, 600, { fill: '#f4ecc9', pattern: 'grid', text: '🐾' }),
+  fx('cat-tower', 'キャットタワー', 'furniture', 'rect', 600, 600, { fill: '#e8d6bb', text: '🐈' }),
+  fx('aquarium', '水槽', 'furniture', 'rect', 900, 450, { fill: '#cfe3ee', stroke: '#5b8aa6', text: '🐟' }),
+  fx('hanger', 'ハンガーラック', 'furniture', 'rect', 1000, 450, { fill: '#e6e1f2' }),
+  fx('dresser', 'ドレッサー', 'furniture', 'rect', 900, 450, { fill: '#f3d9d9' }),
+  fx('baby-bed', 'ベビーベッド', 'furniture', 'rect', 1200, 700, { fill: '#f4ecc9', pattern: 'grid' }),
+  fx('kotatsu', 'こたつ', 'furniture', 'rect', 800, 800, { fill: '#f3d9d9', pattern: 'cross' }),
+  fx('bicycle-in', '自転車（室内置き）', 'furniture', 'rect', 1800, 600, { fill: '#eceae4', text: '🚲' }),
+  fx('trash', 'ゴミ箱', 'furniture', 'rect', 400, 300, { fill: '#d8d4cc', showName: false, text: '🗑' }),
+  fx('showcase', 'ショーケース', 'shop', 'rect', 1800, 700, { fill: '#cfe3ee' }),
+  fx('register', 'レジカウンター', 'shop', 'rect', 1500, 600, { fill: '#e8d6bb', text: '¥' }),
 ];
 
 type Pt = { x: number; y: number };

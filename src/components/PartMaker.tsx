@@ -120,7 +120,13 @@ export function PartMakerDialog({
   placeAt?: (w: number, h: number) => { x: number; y: number } | undefined;
 }) {
   const notify = useStore((s) => s.notify);
-  const [design, setDesign] = useState<CustomPartDesign>(() => (edit ? structuredClone(edit.design) : { ...defaultDesign('rect'), name: '' }));
+  // 例は今の画面（間取り作成 / 家具配置）に合ったものを先に出す
+  const editorMode = useStore((s) => s.mode);
+  const [exampleMode, setExampleMode] = useState<'plan' | 'furniture'>(editorMode === 'furniture' ? 'furniture' : 'plan');
+  const examples = PART_EXAMPLES.filter((e) => e.mode === exampleMode);
+  const [design, setDesign] = useState<CustomPartDesign>(() =>
+    edit ? structuredClone(edit.design) : { ...defaultDesign('rect'), name: '', category: editorMode === 'furniture' ? 'furniture' : undefined },
+  );
   const [wCm, setWCm] = useState(() => String(Math.round((edit?.w ?? 1820) / 10)));
   const [hCm, setHCm] = useState(() => String(Math.round((edit?.h ?? 910) / 10)));
   const [pad, setPad] = useState<{ x: number; y: number }[]>(() =>
@@ -230,9 +236,25 @@ export function PartMakerDialog({
     <Modal title={edit ? `マイパーツを編集：${edit.design.name}` : 'オリジナルパーツを作る'} onClose={onClose} wide>
       {!edit && (
         <section className="maker-examples">
-          <h3>例から始める（名前・形・大きさは自由に変えられます）</h3>
+          <div className="maker-examples-head">
+            <h3>例から始める（名前・形・大きさは自由に変えられます）</h3>
+            <div className="segmented" role="tablist" aria-label="例の種類">
+              <button type="button" role="tab" aria-selected={exampleMode === 'plan'} className={exampleMode === 'plan' ? 'active' : ''} onClick={() => setExampleMode('plan')}>
+                間取り用
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={exampleMode === 'furniture'}
+                className={exampleMode === 'furniture' ? 'active' : ''}
+                onClick={() => setExampleMode('furniture')}
+              >
+                家具配置用
+              </button>
+            </div>
+          </div>
           <div className="chips">
-            {PART_EXAMPLES.map((e) => (
+            {examples.map((e) => (
               <button key={e.key} type="button" className="chip" onClick={() => applyExample(e.key)}>
                 {e.design.name}
               </button>

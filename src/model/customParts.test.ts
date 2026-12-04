@@ -102,3 +102,18 @@ describe('オリジナルパーツの作成', () => {
     expect(loadLibrary(store)[0].design.name).toBe('喫煙スペース');
   });
 });
+
+describe('作成例の分け方', () => {
+  it('間取り用と家具配置用に分かれ、標準の家具と名前が重ならない', async () => {
+    const { PART_EXAMPLES } = await import('./customParts');
+    const { FURNITURE_DEFS } = await import('./furnitureCatalog');
+    const plan = PART_EXAMPLES.filter((e) => e.mode === 'plan').map((e) => e.design.name);
+    const furn = PART_EXAMPLES.filter((e) => e.mode === 'furniture').map((e) => e.design.name);
+    expect(plan).toEqual(expect.arrayContaining(['エレベーター', '吹き抜け', '柱', 'カーポート', '花壇']));
+    expect(furn).toEqual(expect.arrayContaining(['アップライトピアノ', '観葉植物', 'ペットケージ']));
+    expect(plan.filter((n) => furn.includes(n))).toEqual([]);
+    const std = FURNITURE_DEFS.map((d) => d.label);
+    expect(furn.filter((n) => std.includes(n))).toEqual([]);
+    expect(new Set(PART_EXAMPLES.map((e) => e.key)).size).toBe(PART_EXAMPLES.length);
+  });
+});
