@@ -121,3 +121,10 @@ a.card:hover { box-shadow: 0 8px 24px rgba(0,0,0,.08); }
 .site-footer nav a:hover { color: #fff; }
 .copyright { font-size: 12px; color: #a9a296; margin: 24px 0 0; }
 .nb { display: inline-block; }
+.spec-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 15px; }
+.spec-table th, .spec-table td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; line-height: 1.7; }
+.spec-table th { width: 32%; background: #faf8f4; font-weight: 600; }
+@media (max-width: 560px) {
+  .spec-table th, .spec-table td { display: block; width: auto; }
+  .spec-table th { border-bottom: 0; }
+}

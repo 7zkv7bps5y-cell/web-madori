@@ -14,6 +14,7 @@ const PAGE_INPUTS: Record<string, string> = {
   furniture: 'articles/furniture-layout/index.html',
   privacy: 'privacy/index.html',
   terms: 'terms/index.html',
+  tokushoho: 'tokushoho/index.html',
   contact: 'contact/index.html',
 };
 

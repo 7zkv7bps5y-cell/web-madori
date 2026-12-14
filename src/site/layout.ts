@@ -15,6 +15,7 @@ export const SITE_PAGES = [
   '/articles/furniture-layout/',
   '/privacy/',
   '/terms/',
+  '/tokushoho/',
   '/contact/',
 ];
 
@@ -55,6 +56,7 @@ export const SITE_FOOTER = `
         <h2>サイト情報</h2>
         <a href="/terms/">利用規約</a>
         <a href="/privacy/">プライバシーポリシー</a>
+        <a href="/tokushoho/">特定商取引法に基づく表記</a>
         <a href="/contact/">お問い合わせ</a>
       </nav>
     </div>
